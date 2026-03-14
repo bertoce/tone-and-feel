@@ -270,6 +270,39 @@ window._doPlay = () => {
 };
 window._doRestart = () => { stopLoop(); location.reload(); };
 
+// ── Secret zone audio effects ─────────────────────
+window._doSecretAudio = () => {
+  if (!audioReady) return;
+  const pick = Math.floor(Math.random() * 5);
+  if (pick === 0) {
+    // Bell cascade – 4 bells in quick succession
+    const pool = playedNotes.size ? [...playedNotes] : NOTES.slice(0, 4);
+    [0, 220, 440, 660].forEach(d => setTimeout(() => {
+      const n = pool[Math.floor(Math.random() * pool.length)].replace(/(\d)$/, m => String(+m + 1));
+      try { bellSynth.triggerAttackRelease(n, '4n'); } catch(_) {}
+    }, d));
+  } else if (pick === 1) {
+    // Quick chord shimmer on pad
+    const chord = [...(playedNotes.size ? playedNotes : new Set(NOTES.slice(0, 3)))].slice(0, 3);
+    try { padSynth.triggerAttackRelease(chord, '8n'); } catch(_) {}
+  } else if (pick === 2) {
+    // High shimmer arp – upper octave notes
+    const pool = NOTES.slice(4);
+    [0, 150, 300, 450].forEach((d, i) => setTimeout(() => {
+      try { synth.triggerAttackRelease(pool[i % pool.length], '16n'); } catch(_) {}
+    }, d));
+  } else if (pick === 3) {
+    // Deep single bloom
+    try { synth.triggerAttackRelease('C3', '2n'); } catch(_) {}
+  } else {
+    // Rapid pentatonic arp – shuffled
+    const shuffled = [...NOTES].sort(() => Math.random() - .5);
+    shuffled.slice(0, 5).forEach((n, i) => setTimeout(() => {
+      try { synth.triggerAttackRelease(n, '16n'); } catch(_) {}
+    }, i * 120));
+  }
+};
+
 // ════════════════════════════════════════════════════
 //  EMOTION PICKER
 // ════════════════════════════════════════════════════
@@ -407,7 +440,13 @@ new p5(function(p) {
 
   // ── control zones ────────────────────────────────
   let blobZones   = [];
+  let secretZones = [];
   let blobsActive = false;
+
+  // ── burst rings (secret zone visual fx) ──────────
+  let bursts    = [];   // { x, y, r, maxR, hue, alpha }
+  let flashAlpha = 0;
+  let flashHue   = 200;
 
   // ── volume drag ──────────────────────────────────
   const VOL_W = 72;
@@ -444,10 +483,18 @@ new p5(function(p) {
       drawIdle();
     } else {
       p.background(240, 20, 4, 12);
-      if (!paused) updateBlobs();
+      if (!paused) { updateBlobs(); updateBursts(); }
       drawBlobs();
+      drawBursts();
+      // Color flash overlay
+      if (flashAlpha > 0) {
+        p.noStroke();
+        p.fill(flashHue, 42, 100, flashAlpha);
+        p.rect(0, 0, p.width, p.height);
+        flashAlpha = p.max(0, flashAlpha - .7);
+      }
       drawVolZone();
-      if (blobsActive) drawBlobZones();
+      if (blobsActive) { drawBlobZones(); drawSecretZones(); }
     }
   };
 
@@ -663,12 +710,25 @@ new p5(function(p) {
   //  BLOB CONTROL ZONES  –  stop/play · restart
   // ════════════════════════════════════════════════
   function buildBlobZones() {
-    const R = Math.min(p.width, p.height) * .17;
+    const R  = Math.min(p.width, p.height) * .17;
+    const sR = Math.min(p.width, p.height);
+
+    // Control zones: stop/play (bottom-left) + restart (top-right)
     blobZones = [
       { label:'stop',    cx:p.width*.13, cy:p.height*.82, seed:42,  hoverAlpha:0 },
       { label:'restart', cx:p.width*.87, cy:p.height*.17, seed:137, hoverAlpha:0 },
     ];
     blobZones.forEach(z => { z.pts = makeBlobPts(z.cx, z.cy, R, z.seed); });
+
+    // Secret zones: 5 hidden spots, varied sizes, scattered positions
+    secretZones = [
+      { label:'echo',  cx:p.width*.72, cy:p.height*.52, baseR:sR*.072, seed:73,  cooldown:0, hoverAlpha:0 },
+      { label:'spark', cx:p.width*.18, cy:p.height*.38, baseR:sR*.046, seed:11,  cooldown:0, hoverAlpha:0 },
+      { label:'bloom', cx:p.width*.5,  cy:p.height*.38, baseR:sR*.090, seed:201, cooldown:0, hoverAlpha:0 },
+      { label:'shift', cx:p.width*.38, cy:p.height*.65, baseR:sR*.054, seed:88,  cooldown:0, hoverAlpha:0 },
+      { label:'drift', cx:p.width*.62, cy:p.height*.2,  baseR:sR*.040, seed:155, cooldown:0, hoverAlpha:0 },
+    ];
+    secretZones.forEach(z => { z.pts = makeBlobPts(z.cx, z.cy, z.baseR, z.seed); });
   }
 
   function makeBlobPts(cx, cy, baseR, seed) {
@@ -714,12 +774,109 @@ new p5(function(p) {
   }
 
   // ════════════════════════════════════════════════
+  //  SECRET ZONES  –  hidden discoverable effects
+  // ════════════════════════════════════════════════
+  function drawSecretZones() {
+    const mx = p.mouseX, my = p.mouseY;
+    secretZones.forEach(z => {
+      if (z.cooldown > 0) z.cooldown--;
+      const inside = pointInPoly(mx, my, z.pts);
+      z.hoverAlpha = p.lerp(z.hoverAlpha, inside ? 1 : 0, .065);
+      if (z.hoverAlpha < .01) return;
+
+      // Faint organic outline – barely there
+      p.noFill();
+      p.stroke(0, 0, 100, z.hoverAlpha * 9);
+      p.strokeWeight(.8);
+      p.beginShape();
+      z.pts.forEach(pt => p.curveVertex(pt.x, pt.y));
+      z.pts.slice(0, 3).forEach(pt => p.curveVertex(pt.x, pt.y));
+      p.endShape(p.CLOSE);
+
+      // Label appears only when fully hovered
+      p.noStroke();
+      p.fill(0, 0, 100, z.hoverAlpha * 48);
+      p.textAlign(p.CENTER, p.CENTER);
+      p.textSize(10); p.textStyle(p.ITALIC);
+      p.text(z.label, z.cx, z.cy);
+    });
+  }
+
+  function triggerSecretEffect(zone) {
+    if (zone.cooldown > 0) return;
+    zone.cooldown = 100; // ~1.7s cooldown
+
+    // Audio
+    window._doSecretAudio && window._doSecretAudio();
+
+    // Visual – pick one of 5 independently
+    const vPick = Math.floor(Math.random() * 5);
+    if (vPick === 0) {
+      // Burst ring explosion from zone center
+      for (let i = 0; i < 10; i++) {
+        bursts.push({
+          x: zone.cx + p.random(-18, 18),
+          y: zone.cy + p.random(-18, 18),
+          r: 0,
+          maxR: p.random(70, 230),
+          hue: p.random(360),
+          alpha: 52,
+        });
+      }
+    } else if (vPick === 1) {
+      // Repel — blobs scatter away from zone
+      forceX = zone.cx; forceY = zone.cy;
+      forceLife = 120; forceType = 'repel';
+    } else if (vPick === 2) {
+      // Attract — blobs drift toward zone
+      forceX = zone.cx; forceY = zone.cy;
+      forceLife = 120; forceType = 'attract';
+    } else if (vPick === 3) {
+      // Color flash overlay
+      flashAlpha = 20;
+      flashHue   = p.random(360);
+    } else {
+      // Ripple trail + gentle attract
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => {
+          bursts.push({
+            x: zone.cx, y: zone.cy,
+            r: 0, maxR: p.random(50, 160),
+            hue: p.random(360), alpha: 40,
+          });
+        }, i * 90);
+      }
+      forceX = zone.cx; forceY = zone.cy;
+      forceLife = 80; forceType = 'attract';
+    }
+  }
+
+  function updateBursts() {
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.r     += (b.maxR - b.r) * .08;
+      b.alpha -= .65;
+      if (b.alpha <= 0) bursts.splice(i, 1);
+    }
+  }
+
+  function drawBursts() {
+    bursts.forEach(b => {
+      p.noFill();
+      p.stroke(b.hue, 50, 96, b.alpha);
+      p.strokeWeight(1.3);
+      p.ellipse(b.x, b.y, b.r * 2, b.r * 2);
+    });
+  }
+
+  // ════════════════════════════════════════════════
   //  INPUT
   // ════════════════════════════════════════════════
   p.mousePressed = () => {
-    // Blob control zones
+    // Blob control zones + secret zones
     if (blobsActive) {
       let hit = false;
+
       blobZones.forEach(zone => {
         if (!pointInPoly(p.mouseX, p.mouseY, zone.pts)) return;
         hit = true;
@@ -733,6 +890,15 @@ new p5(function(p) {
           window._doRestart && window._doRestart();
         }
       });
+
+      // Secret zones – check independently, don't block other interaction
+      secretZones.forEach(zone => {
+        if (pointInPoly(p.mouseX, p.mouseY, zone.pts)) {
+          hit = true;
+          triggerSecretEffect(zone);
+        }
+      });
+
       if (hit) return;
     }
     if (p.mouseX > p.width - VOL_W) return;
