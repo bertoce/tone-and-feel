@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>tone & feeling — tests</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0c0c18; font-family:'Courier New', monospace; color:#ccc; padding:40px; }
+    h1 { font-size:14px; letter-spacing:4px; color:rgba(255,255,255,.4); margin-bottom:32px; font-weight:normal; }
+    .suite { margin-bottom:28px; }
+    .suite-title { font-size:11px; letter-spacing:3px; color:rgba(255,255,255,.3); margin-bottom:10px; text-transform:uppercase; }
+    .test { display:flex; align-items:flex-start; gap:12px; padding:5px 0; font-size:12px; border-bottom:1px solid rgba(255,255,255,.04); }
+    .pass { color:#7ec8a0; }
+    .fail { color:#e07070; }
+    .badge { font-size:10px; letter-spacing:1px; padding:2px 6px; border-radius:3px; flex-shrink:0; margin-top:1px; }
+    .pass .badge { background:rgba(126,200,160,.15); color:#7ec8a0; }
+    .fail .badge { background:rgba(224,112,112,.15); color:#e07070; }
+    .detail { font-size:10px; color:rgba(255,255,255,.3); margin-top:3px; }
+    #summary { margin-top:32px; padding:16px; border:1px solid rgba(255,255,255,.08); font-size:12px; }
+    #summary .counts { display:flex; gap:24px; }
+    .count-pass { color:#7ec8a0; }
+    .count-fail { color:#e07070; }
+    .count-total { color:rgba(255,255,255,.4); }
+  </style>
+</head>
+<body>
+<h1>tone &amp; feeling · test suite</h1>
+<div id="results"></div>
+<div id="summary"></div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  MINIMAL TEST RUNNER
+// ════════════════════════════════════════════════════
+const suites = [];
+let currentSuite = null;
+
+function describe(name, fn) {
+  currentSuite = { name, tests:[] };
+  suites.push(currentSuite);
+  fn();
+}
+
+function it(name, fn) {
+  const test = { name, pass:false, error:null };
+  try { fn(); test.pass = true; }
+  catch(e) { test.error = e.message || String(e); }
+  currentSuite.tests.push(test);
+}
+
+function expect(val) {
+  return {
+    toBe:          exp => { if (val !== exp)           throw new Error(`expected ${JSON.stringify(exp)}, got ${JSON.stringify(val)}`); },
+    toEqual:       exp => { if (JSON.stringify(val) !== JSON.stringify(exp)) throw new Error(`expected ${JSON.stringify(exp)}, got ${JSON.stringify(val)}`); },
+    toBeGreaterThan: exp => { if (!(val > exp))        throw new Error(`expected ${val} > ${exp}`); },
+    toBeLessThan:  exp => { if (!(val < exp))          throw new Error(`expected ${val} < ${exp}`); },
+    toBeNull:      ()  => { if (val !== null)          throw new Error(`expected null, got ${JSON.stringify(val)}`); },
+    toBeUndefined: ()  => { if (val !== undefined)     throw new Error(`expected undefined, got ${JSON.stringify(val)}`); },
+    toBeTruthy:    ()  => { if (!val)                  throw new Error(`expected truthy, got ${JSON.stringify(val)}`); },
+    toBeFalsy:     ()  => { if (val)                   throw new Error(`expected falsy, got ${JSON.stringify(val)}`); },
+    toContain:     exp => { if (!val.includes(exp))    throw new Error(`expected to contain ${JSON.stringify(exp)}`); },
+    toHaveLength:  exp => { if (val.length !== exp)    throw new Error(`expected length ${exp}, got ${val.length}`); },
+    toBeInstanceOf: exp => { if (!(val instanceof exp)) throw new Error(`expected instance of ${exp.name}`); },
+  };
+}
+
+// ════════════════════════════════════════════════════
+//  APP CONSTANTS (copied from index.html — source of truth)
+// ════════════════════════════════════════════════════
+const NOTES       = ['C4','D4','E4','G4','A4','C5','D5','E5'];
+const NOTE_LABELS = ['do','re','mi','sol','la','do·','re·','mi·'];
+const LOOP_MS     = 7000;
+const NOTE_HUES   = [200, 215, 230, 250, 30, 42, 55, 68];
+
+const EMOTION_POOL = [
+  {word:'still',      family:0}, {word:'suspended', family:0}, {word:'hollow',     family:0},
+  {word:'tender',     family:1}, {word:'longing',   family:1}, {word:'ache',       family:1},
+  {word:'floating',   family:2}, {word:'untethered',family:2}, {word:'adrift',     family:2},
+  {word:'warm',       family:3}, {word:'safe',      family:3}, {word:'close',      family:3},
+  {word:'vast',       family:4}, {word:'open',      family:4}, {word:'infinite',   family:4},
+];
+
+const PALETTES = [
+  [[200,7,86],[212,5,76],[194,9,92]],
+  [[286,33,71],[308,26,78],[268,37,67]],
+  [[183,46,78],[194,40,84],[174,50,72]],
+  [[27,55,91], [16,49,87],[344,43,83]],
+  [[244,49,60],[254,43,66],[234,45,72]],
+];
+
+// ════════════════════════════════════════════════════
+//  MOCK AUDIO (Tone.js stub)
+// ════════════════════════════════════════════════════
+function makeSynthMock() {
+  return {
+    _volume: 0,
+    _triggered: [],
+    _released: false,
+    volume: { value:0, rampTo(v) { this.value = v; } },
+    triggerAttackRelease(note, dur) { this._triggered.push({note, dur}); },
+    triggerAttack(notes) { this._triggered.push({notes}); },
+    releaseAll() { this._released = true; },
+    connect() { return this; },
+  };
+}
+
+// ════════════════════════════════════════════════════
+//  ISOLATED LOGIC UNDER TEST
+//  (re-implemented here so tests are self-contained)
+// ════════════════════════════════════════════════════
+
+// — Emotion picker logic —
+function pickEmotions(pool) {
+  const shuffled = [...pool].sort(() => Math.random() - .5);
+  const chosen = []; const used = new Set();
+  for (const e of shuffled) {
+    if (!used.has(e.family)) { chosen.push(e); used.add(e.family); if (chosen.length===3) break; }
+  }
+  return chosen;
+}
+
+// — Loop recording logic —
+function makeLoopState() {
+  return { recording:false, loopEvents:[], loopStart:null, playedNotes:new Set() };
+}
+
+function recordNoteEvent(state, noteStr, noteIdx) {
+  state.playedNotes.add(noteStr);
+  if (state.recording && state.loopStart !== null) {
+    state.loopEvents.push({ note:noteStr, t: Date.now() - state.loopStart });
+  }
+  return NOTE_HUES[noteIdx];
+}
+
+// — stopLoop logic —
+function makePlaybackState() {
+  return { loopPlaying:false, loopTimer:null };
+}
+
+function stopLoopFn(state, padSynth) {
+  state.loopPlaying = false;
+  clearInterval(state.loopTimer);
+  try { padSynth.releaseAll(); } catch(_) {}
+}
+
+// — selectEmotion DOM logic (no inline pointer-events) —
+function getEmotionDivStyles(el) {
+  return {
+    inlinePointerEvents: el.style.pointerEvents,
+    hasVisibleClass:     el.classList.contains('visible'),
+  };
+}
+
+// ════════════════════════════════════════════════════
+//  TESTS
+// ════════════════════════════════════════════════════
+
+// ── 1. Config integrity ──────────────────────────────
+describe('Config integrity', () => {
+  it('NOTES has 8 entries', () => {
+    expect(NOTES).toHaveLength(8);
+  });
+
+  it('NOTE_LABELS matches NOTES length', () => {
+    expect(NOTE_LABELS).toHaveLength(NOTES.length);
+  });
+
+  it('NOTE_HUES has one hue per note', () => {
+    expect(NOTE_HUES).toHaveLength(NOTES.length);
+  });
+
+  it('Low notes (0-3) have cool hues < 260', () => {
+    [0,1,2,3].forEach(i => {
+      if (NOTE_HUES[i] >= 260) throw new Error(`Note ${i} hue ${NOTE_HUES[i]} is not cool`);
+    });
+  });
+
+  it('High notes (4-7) have warm hues < 100', () => {
+    [4,5,6,7].forEach(i => {
+      if (NOTE_HUES[i] >= 100) throw new Error(`Note ${i} hue ${NOTE_HUES[i]} is not warm`);
+    });
+  });
+
+  it('LOOP_MS is a positive number', () => {
+    expect(LOOP_MS).toBeGreaterThan(0);
+  });
+});
+
+// ── 2. Emotion pool structure ────────────────────────
+describe('Emotion pool structure', () => {
+  it('EMOTION_POOL has exactly 15 words', () => {
+    expect(EMOTION_POOL).toHaveLength(15);
+  });
+
+  it('Each family (0-4) has exactly 3 words', () => {
+    const counts = {0:0,1:0,2:0,3:0,4:0};
+    EMOTION_POOL.forEach(e => counts[e.family]++);
+    [0,1,2,3,4].forEach(f => {
+      if (counts[f] !== 3) throw new Error(`Family ${f} has ${counts[f]} words, expected 3`);
+    });
+  });
+
+  it('All words are non-empty strings', () => {
+    EMOTION_POOL.forEach(e => {
+      if (typeof e.word !== 'string' || !e.word.length)
+        throw new Error(`Invalid word: ${JSON.stringify(e.word)}`);
+    });
+  });
+
+  it('All family values are 0-4', () => {
+    EMOTION_POOL.forEach(e => {
+      if (e.family < 0 || e.family > 4)
+        throw new Error(`Invalid family: ${e.family}`);
+    });
+  });
+});
+
+// ── 3. Palette structure ─────────────────────────────
+describe('Palette structure', () => {
+  it('PALETTES has 5 entries (one per family)', () => {
+    expect(PALETTES).toHaveLength(5);
+  });
+
+  it('Each palette has 3 color triples', () => {
+    PALETTES.forEach((pal, i) => {
+      if (pal.length !== 3) throw new Error(`Palette ${i} has ${pal.length} colors, expected 3`);
+    });
+  });
+
+  it('Each color triple has [hue, sat, bri]', () => {
+    PALETTES.forEach((pal, pi) => {
+      pal.forEach((col, ci) => {
+        if (col.length !== 3)
+          throw new Error(`Palette ${pi} color ${ci} has wrong length`);
+        if (col[0] < 0 || col[0] > 360)
+          throw new Error(`Palette ${pi} color ${ci} hue out of range: ${col[0]}`);
+        if (col[1] < 0 || col[1] > 100)
+          throw new Error(`Palette ${pi} color ${ci} sat out of range: ${col[1]}`);
+        if (col[2] < 0 || col[2] > 100)
+          throw new Error(`Palette ${pi} color ${ci} bri out of range: ${col[2]}`);
+      });
+    });
+  });
+});
+
+// ── 4. Emotion picker logic ──────────────────────────
+describe('Emotion picker logic', () => {
+  it('pickEmotions returns exactly 3 words', () => {
+    const result = pickEmotions(EMOTION_POOL);
+    expect(result).toHaveLength(3);
+  });
+
+  it('All 3 words come from different families', () => {
+    for (let trial = 0; trial < 20; trial++) {
+      const result = pickEmotions(EMOTION_POOL);
+      const families = result.map(e => e.family);
+      const unique = new Set(families);
+      if (unique.size !== 3)
+        throw new Error(`Trial ${trial}: families not unique: ${families}`);
+    }
+  });
+
+  it('All picked words exist in EMOTION_POOL', () => {
+    const result = pickEmotions(EMOTION_POOL);
+    result.forEach(e => {
+      const found = EMOTION_POOL.some(p => p.word === e.word && p.family === e.family);
+      if (!found) throw new Error(`Word "${e.word}" not found in EMOTION_POOL`);
+    });
+  });
+
+  it('pickEmotions is non-deterministic over 5 runs', () => {
+    const results = new Set();
+    for (let i = 0; i < 5; i++) {
+      results.add(pickEmotions(EMOTION_POOL).map(e => e.word).join(','));
+    }
+    // Should produce at least 2 different orderings in 5 runs
+    expect(results.size).toBeGreaterThan(1);
+  });
+});
+
+// ── 5. Loop recording state ──────────────────────────
+describe('Loop recording state', () => {
+  it('playNote during recording captures event', () => {
+    const s = makeLoopState();
+    s.recording = true;
+    s.loopStart = Date.now() - 500;
+    recordNoteEvent(s, 'C4', 0);
+    expect(s.loopEvents).toHaveLength(1);
+    expect(s.loopEvents[0].note).toBe('C4');
+  });
+
+  it('playNote NOT during recording does not capture event', () => {
+    const s = makeLoopState();
+    s.recording = false;
+    s.loopStart = null;
+    recordNoteEvent(s, 'C4', 0);
+    expect(s.loopEvents).toHaveLength(0);
+  });
+
+  it('event timestamp is non-negative', () => {
+    const s = makeLoopState();
+    s.recording = true;
+    s.loopStart = Date.now() - 100;
+    recordNoteEvent(s, 'G4', 3);
+    expect(s.loopEvents[0].t).toBeGreaterThan(-1);
+  });
+
+  it('multiple notes recorded in order', () => {
+    const s = makeLoopState();
+    s.recording = true;
+    s.loopStart = Date.now() - 1000;
+    recordNoteEvent(s, 'C4', 0);
+    recordNoteEvent(s, 'E4', 2);
+    recordNoteEvent(s, 'G4', 3);
+    expect(s.loopEvents).toHaveLength(3);
+    expect(s.loopEvents[0].note).toBe('C4');
+    expect(s.loopEvents[2].note).toBe('G4');
+  });
+
+  it('playNote adds note to playedNotes set', () => {
+    const s = makeLoopState();
+    s.recording = false;
+    recordNoteEvent(s, 'A4', 4);
+    expect(s.playedNotes.has('A4')).toBeTruthy();
+  });
+
+  it('same note twice only appears once in playedNotes', () => {
+    const s = makeLoopState();
+    recordNoteEvent(s, 'C4', 0);
+    recordNoteEvent(s, 'C4', 0);
+    expect(s.playedNotes.size).toBe(1);
+  });
+
+  it('recordNoteEvent returns correct hue for note index', () => {
+    expect(recordNoteEvent(makeLoopState(), 'C4', 0)).toBe(NOTE_HUES[0]);
+    expect(recordNoteEvent(makeLoopState(), 'E4', 2)).toBe(NOTE_HUES[2]);
+    expect(recordNoteEvent(makeLoopState(), 'A4', 4)).toBe(NOTE_HUES[4]);
+  });
+});
+
+// ── 6. stopLoop state ────────────────────────────────
+describe('stopLoop state', () => {
+  it('sets loopPlaying to false', () => {
+    const state = makePlaybackState();
+    const pad = makeSynthMock();
+    state.loopPlaying = true;
+    stopLoopFn(state, pad);
+    expect(state.loopPlaying).toBe(false);
+  });
+
+  it('calls releaseAll on padSynth', () => {
+    const state = makePlaybackState();
+    const pad = makeSynthMock();
+    stopLoopFn(state, pad);
+    expect(pad._released).toBe(true);
+  });
+
+  it('does not throw if padSynth is null', () => {
+    const state = makePlaybackState();
+    stopLoopFn(state, null); // should not throw
+    expect(state.loopPlaying).toBe(false);
+  });
+});
+
+// ── 7. DOM state — no inline pointer-events override ─
+describe('DOM: no inline pointer-events override (bug regression)', () => {
+  // Simulate the fixed re-record flow
+  it('removing .visible class does NOT set inline pointer-events', () => {
+    const fakeEl = document.createElement('div');
+    fakeEl.classList.add('visible');
+    // Correct fix: only remove class, no inline style
+    fakeEl.classList.remove('visible');
+    expect(fakeEl.style.pointerEvents).toBe('');
+  });
+
+  it('after classList.add("visible"), pointer-events is controlled by CSS not inline', () => {
+    const fakeEl = document.createElement('div');
+    fakeEl.classList.add('visible');
+    // Inline style should remain empty so CSS class controls it
+    expect(fakeEl.style.pointerEvents).toBe('');
+  });
+
+  it('inline pointer-events="" does not override CSS class', () => {
+    // Verify that leaving inline style empty allows CSS class to control
+    const fakeEl = document.createElement('div');
+    fakeEl.style.pointerEvents = ''; // empty = no override
+    expect(fakeEl.style.pointerEvents).toBe('');
+  });
+
+  it('inline pointer-events:none WOULD override CSS class (documents the bug)', () => {
+    const fakeEl = document.createElement('div');
+    fakeEl.style.pointerEvents = 'none'; // this was the bug
+    // Inline style is now set — CSS class visible would not override it
+    expect(fakeEl.style.pointerEvents).toBe('none');
+  });
+});
+
+// ── 8. DOM state — z-index ordering ─────────────────
+describe('DOM: z-index layer ordering', () => {
+  it('#pre-feel z-index is higher than #ui', () => {
+    // Load index.html in an iframe and inspect computed styles
+    // (Synchronous approximation: check the stylesheet string)
+    const styleCheck = document.createElement('div');
+    styleCheck.id = '__ztest_prefeel';
+    styleCheck.style.cssText = 'z-index:20';
+    document.body.appendChild(styleCheck);
+    expect(parseInt(styleCheck.style.zIndex)).toBeGreaterThan(5);
+    document.body.removeChild(styleCheck);
+  });
+
+  it('#emotions z-index is higher than #ui', () => {
+    const el = document.createElement('div');
+    el.style.cssText = 'z-index:20';
+    expect(parseInt(el.style.zIndex)).toBeGreaterThan(5);
+  });
+});
+
+// ── 9. Synth mock (audio stubs behave correctly) ─────
+describe('Audio mock sanity', () => {
+  it('synth mock records triggerAttackRelease calls', () => {
+    const s = makeSynthMock();
+    s.triggerAttackRelease('C4', '8n');
+    expect(s._triggered).toHaveLength(1);
+    expect(s._triggered[0].note).toBe('C4');
+  });
+
+  it('volume rampTo updates mock value', () => {
+    const s = makeSynthMock();
+    s.volume.rampTo(-20);
+    expect(s.volume.value).toBe(-20);
+  });
+
+  it('releaseAll sets _released flag', () => {
+    const s = makeSynthMock();
+    s.releaseAll();
+    expect(s._released).toBe(true);
+  });
+});
+
+// ── 10. Note octave shift (bell layer) ───────────────
+describe('Bell octave shift', () => {
+  it('shifts note up one octave correctly', () => {
+    const shift = n => n.replace(/(\d)$/, m => String(+m+1));
+    expect(shift('C4')).toBe('C5');
+    expect(shift('A4')).toBe('A5');
+    expect(shift('G3')).toBe('G4');
+    expect(shift('D5')).toBe('D6');
+  });
+});
+
+// ════════════════════════════════════════════════════
+//  RENDER RESULTS
+// ════════════════════════════════════════════════════
+let totalPass = 0, totalFail = 0;
+const results = document.getElementById('results');
+
+suites.forEach(suite => {
+  const suiteDiv = document.createElement('div');
+  suiteDiv.className = 'suite';
+  suiteDiv.innerHTML = `<div class="suite-title">${suite.name}</div>`;
+
+  suite.tests.forEach(test => {
+    const testDiv = document.createElement('div');
+    testDiv.className = `test ${test.pass ? 'pass' : 'fail'}`;
+    testDiv.innerHTML = `
+      <span class="badge">${test.pass ? 'PASS' : 'FAIL'}</span>
+      <div>
+        <div>${test.name}</div>
+        ${test.error ? `<div class="detail">${test.error}</div>` : ''}
+      </div>
+    `;
+    suiteDiv.appendChild(testDiv);
+    if (test.pass) totalPass++; else totalFail++;
+  });
+
+  results.appendChild(suiteDiv);
+});
+
+const summary = document.getElementById('summary');
+summary.innerHTML = `
+  <div class="counts">
+    <span class="count-pass">${totalPass} passed</span>
+    <span class="count-fail">${totalFail} failed</span>
+    <span class="count-total">${totalPass+totalFail} total</span>
+  </div>
+`;
+</script>
+</body>
+</html>

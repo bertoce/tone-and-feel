@@ -1,262 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>tone & feeling</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      background: #080810;
-      overflow: hidden;
-      font-family: 'Georgia', serif;
-      user-select: none;
-    }
-
-    #canvas-container {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#06060f; overflow:hidden; font-family:'Georgia',serif; user-select:none; }
+    #canvas-container { position:fixed; top:0; left:0; width:100%; height:100%; }
 
     /* ── STATUS ── */
     #status {
-      position: fixed;
-      top: 36px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: rgba(255,255,255,0.35);
-      font-size: 12px;
-      letter-spacing: 3px;
-      text-transform: lowercase;
-      transition: opacity 0.8s;
-      pointer-events: none;
-      white-space: nowrap;
+      position:fixed; top:36px; left:50%; transform:translateX(-50%);
+      color:rgba(255,255,255,.3); font-size:12px; letter-spacing:3px;
+      text-transform:lowercase; transition:opacity .8s; pointer-events:none; white-space:nowrap;
     }
 
     /* ── BOTTOM UI ── */
     #ui {
-      position: fixed;
-      bottom: 0; left: 0;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-      padding-bottom: 36px;
-      transition: opacity 1.2s;
+      position:fixed; bottom:0; left:0; width:100%;
+      display:flex; flex-direction:column; align-items:center; gap:16px; padding-bottom:36px;
+      transition:opacity 1.2s; z-index:5;
     }
-
-    /* ── CONTROLS ── */
-    #controls {
-      display: flex;
-      gap: 14px;
-    }
-
+    #controls { display:flex; gap:14px; }
     .ctrl-btn {
-      padding: 9px 26px;
-      border-radius: 40px;
-      border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(255,255,255,0.04);
-      color: rgba(255,255,255,0.65);
-      font-family: 'Georgia', serif;
-      font-size: 12px;
-      cursor: pointer;
-      letter-spacing: 2px;
-      transition: all 0.2s;
-      backdrop-filter: blur(8px);
+      padding:9px 26px; border-radius:40px; border:1px solid rgba(255,255,255,.2);
+      background:rgba(255,255,255,.04); color:rgba(255,255,255,.65);
+      font-family:'Georgia',serif; font-size:12px; cursor:pointer; letter-spacing:2px;
+      transition:all .2s; backdrop-filter:blur(8px);
     }
-
-    .ctrl-btn:hover:not(:disabled) {
-      background: rgba(255,255,255,0.1);
-      color: rgba(255,255,255,0.9);
-      border-color: rgba(255,255,255,0.4);
-    }
-
-    .ctrl-btn:disabled {
-      opacity: 0.25;
-      cursor: default;
-    }
-
-    .ctrl-btn.recording {
-      border-color: rgba(255, 100, 100, 0.7);
-      color: rgba(255, 120, 120, 0.9);
-      animation: pulse-red 1.2s infinite;
-    }
-
-    @keyframes pulse-red {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255,80,80,0.2); }
-      50%       { box-shadow: 0 0 0 6px rgba(255,80,80,0); }
-    }
+    .ctrl-btn:hover:not(:disabled) { background:rgba(255,255,255,.1); color:rgba(255,255,255,.9); border-color:rgba(255,255,255,.4); }
+    .ctrl-btn:disabled { opacity:.25; cursor:default; }
+    .ctrl-btn.recording { border-color:rgba(255,100,100,.7); color:rgba(255,120,120,.9); animation:pulse-red 1.2s infinite; }
+    @keyframes pulse-red { 0%,100%{box-shadow:0 0 0 0 rgba(255,80,80,.2)} 50%{box-shadow:0 0 0 6px rgba(255,80,80,0)} }
 
     /* ── NOTE PAD ── */
-    #note-pad {
-      display: flex;
-      gap: 10px;
-    }
-
+    #note-pad { display:flex; gap:10px; }
     .note-btn {
-      width: 54px;
-      height: 72px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(255,255,255,0.04);
-      color: rgba(255,255,255,0.45);
-      font-family: 'Georgia', serif;
-      font-size: 11px;
-      letter-spacing: 1px;
-      cursor: pointer;
-      transition: background 0.08s, transform 0.08s, border-color 0.08s;
-      backdrop-filter: blur(6px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 10px;
-      gap: 4px;
+      width:54px; height:72px; border-radius:10px; border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.04); color:rgba(255,255,255,.45);
+      font-family:'Georgia',serif; font-size:11px; letter-spacing:1px; cursor:pointer;
+      transition:background .08s,transform .08s,border-color .08s; backdrop-filter:blur(6px);
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+      padding-bottom:10px; gap:4px;
     }
+    .note-btn .dot { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.2); transition:background .1s; }
+    .note-btn:hover { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.25); }
+    .note-btn.active { background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.5); transform:scale(.94) translateY(2px); color:rgba(255,255,255,.9); }
+    .note-btn.active .dot { background:rgba(255,255,255,.8); }
 
-    .note-btn span.dot {
-      width: 5px; height: 5px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.2);
-      transition: background 0.1s;
-    }
-
-    .note-btn:hover {
-      background: rgba(255,255,255,0.08);
-      border-color: rgba(255,255,255,0.25);
-    }
-
-    .note-btn.active {
-      background: rgba(255,255,255,0.18);
-      border-color: rgba(255,255,255,0.5);
-      transform: scale(0.94) translateY(2px);
-      color: rgba(255,255,255,0.9);
-    }
-
-    .note-btn.active .dot {
-      background: rgba(255,255,255,0.8);
-    }
-
-    /* ── EMOTION WORDS ── */
+    /* ── EMOTION PICKER ── */
     #emotions {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 1.4s ease;
+      position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+      display:flex; flex-direction:column; align-items:center; gap:28px;
+      opacity:0; pointer-events:none; transition:opacity 1.4s ease; z-index:20;
     }
-
-    #emotions.visible {
-      opacity: 1;
-      pointer-events: all;
-    }
-
-    #emotion-prompt {
-      color: rgba(255,255,255,0.2);
-      font-size: 10px;
-      letter-spacing: 4px;
-      text-transform: lowercase;
-      margin-bottom: 4px;
-    }
-
-    #emotion-words {
-      display: flex;
-      gap: 40px;
-    }
-
+    #emotions.visible { opacity:1; pointer-events:all; }
+    #emotion-prompt { color:rgba(255,255,255,.2); font-size:10px; letter-spacing:4px; text-transform:lowercase; }
+    #emotion-words { display:flex; gap:40px; }
     .emotion-word {
-      font-family: 'Georgia', serif;
-      font-size: 20px;
-      font-style: italic;
-      color: rgba(255,255,255,0.6);
-      cursor: pointer;
-      letter-spacing: 3px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.15);
-      transition: all 0.4s;
+      font-family:'Georgia',serif; font-size:20px; font-style:italic;
+      color:rgba(255,255,255,.6); cursor:pointer; letter-spacing:3px;
+      padding:8px 0; border-bottom:1px solid rgba(255,255,255,.15); transition:all .4s;
     }
+    .emotion-word:hover { color:rgba(255,255,255,.95); border-bottom-color:rgba(255,255,255,.5); letter-spacing:4px; }
 
-    .emotion-word:hover {
-      color: rgba(255,255,255,0.95);
-      border-bottom-color: rgba(255,255,255,0.5);
-      letter-spacing: 4px;
+    /* ── PRE-FEEL CONTROLS ── */
+    #pre-feel {
+      position:fixed; bottom:200px; left:0; width:100%;
+      display:flex; justify-content:space-between; padding:0 44px;
+      opacity:0; pointer-events:none; transition:opacity .8s; z-index:20;
     }
-
-    /* ── RECORDING TIMER ── */
-    #timer-bar {
-      position: fixed;
-      bottom: 0; left: 0;
-      height: 2px;
-      width: 0%;
-      background: rgba(255,100,100,0.5);
-      transition: width 0.1s linear;
-      display: none;
+    #pre-feel.visible { opacity:1; pointer-events:all; }
+    .pre-feel-btn {
+      font-family:'Georgia',serif; font-size:11px; letter-spacing:3px;
+      color:rgba(255,255,255,.28); background:none; border:none; cursor:pointer;
+      transition:color .3s; text-transform:lowercase;
     }
+    .pre-feel-btn:hover { color:rgba(255,255,255,.7); }
 
-    #timer-bar.active { display: block; }
+    /* ── RECORD TIMER ── */
+    #timer-bar { position:fixed; bottom:0; left:0; height:2px; width:0%; background:rgba(255,100,100,.5); display:none; }
+    #timer-bar.active { display:block; }
 
-    /* ── INTRO OVERLAY ── */
+    /* ── INTRO ── */
     #intro {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: #080810;
-      transition: opacity 1s;
-      z-index: 100;
+      position:fixed; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:12px;
+      background:#06060f; transition:opacity 1s; z-index:100;
     }
-
-    #intro h1 {
-      font-family: 'Georgia', serif;
-      font-size: 22px;
-      font-weight: normal;
-      color: rgba(255,255,255,0.75);
-      letter-spacing: 6px;
-      font-style: italic;
-    }
-
-    #intro p {
-      font-size: 11px;
-      color: rgba(255,255,255,0.25);
-      letter-spacing: 3px;
-      line-height: 2;
-      text-align: center;
-      max-width: 340px;
-    }
-
+    #intro h1 { font-size:22px; font-weight:normal; color:rgba(255,255,255,.75); letter-spacing:6px; font-style:italic; }
+    #intro p { font-size:11px; color:rgba(255,255,255,.25); letter-spacing:3px; line-height:2.2; text-align:center; max-width:340px; }
     #begin-btn {
-      margin-top: 24px;
-      padding: 10px 36px;
-      border-radius: 40px;
-      border: 1px solid rgba(255,255,255,0.2);
-      background: transparent;
-      color: rgba(255,255,255,0.55);
-      font-family: 'Georgia', serif;
-      font-size: 12px;
-      letter-spacing: 3px;
-      cursor: pointer;
-      transition: all 0.3s;
+      margin-top:24px; padding:10px 36px; border-radius:40px;
+      border:1px solid rgba(255,255,255,.2); background:transparent;
+      color:rgba(255,255,255,.55); font-family:'Georgia',serif; font-size:12px;
+      letter-spacing:3px; cursor:pointer; transition:all .3s;
     }
-
-    #begin-btn:hover {
-      background: rgba(255,255,255,0.07);
-      color: rgba(255,255,255,0.9);
-      border-color: rgba(255,255,255,0.4);
-    }
+    #begin-btn:hover { background:rgba(255,255,255,.07); color:rgba(255,255,255,.9); border-color:rgba(255,255,255,.4); }
   </style>
 </head>
 <body>
@@ -275,7 +118,7 @@
 <!-- CANVAS -->
 <div id="canvas-container"></div>
 
-<!-- STATUS LINE -->
+<!-- STATUS -->
 <div id="status">tap the keys · shape a loop</div>
 
 <!-- EMOTION PICKER -->
@@ -284,48 +127,54 @@
   <div id="emotion-words"></div>
 </div>
 
+<!-- PRE-FEEL CONTROLS -->
+<div id="pre-feel">
+  <button class="pre-feel-btn" id="pauseLoopBtn">&#9646;&#9646; pause</button>
+  <button class="pre-feel-btn" id="resetAllBtn">&#8635; restart</button>
+</div>
+
 <!-- BOTTOM UI -->
 <div id="ui">
   <div id="controls">
-    <button class="ctrl-btn" id="recordBtn">● record</button>
-    <button class="ctrl-btn" id="playBtn" disabled>▷ play loop</button>
+    <button class="ctrl-btn" id="recordBtn">&#9679; record</button>
+    <button class="ctrl-btn" id="playBtn" disabled>&#9655; play loop</button>
   </div>
   <div id="note-pad"></div>
 </div>
 
-<!-- RECORD TIMER -->
+<!-- TIMER -->
 <div id="timer-bar"></div>
 
 <script>
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
 //  CONFIG
-// ═══════════════════════════════════════════════════════════
-const NOTES        = ['C4','D4','E4','G4','A4','C5','D5','E5'];
-const NOTE_LABELS  = ['do','re','mi','sol','la','do·','re·','mi·'];
-const LOOP_MS      = 7000; // recording window
+// ════════════════════════════════════════════════════
+const NOTES       = ['C4','D4','E4','G4','A4','C5','D5','E5'];
+const NOTE_LABELS = ['do','re','mi','sol','la','do·','re·','mi·'];
+const LOOP_MS     = 7000;
+// Ripple hues per note: lower = cool blue, higher = warm amber
+const NOTE_HUES   = [200, 215, 230, 250, 30, 42, 55, 68];
 
-// 15 emotion words in 5 families (3 per family)
 const EMOTION_POOL = [
-  { word: 'still',      family: 0 },
-  { word: 'suspended',  family: 0 },
-  { word: 'hollow',     family: 0 },
-  { word: 'tender',     family: 1 },
-  { word: 'longing',    family: 1 },
-  { word: 'ache',       family: 1 },
-  { word: 'floating',   family: 2 },
-  { word: 'untethered', family: 2 },
-  { word: 'adrift',     family: 2 },
-  { word: 'warm',       family: 3 },
-  { word: 'safe',       family: 3 },
-  { word: 'close',      family: 3 },
-  { word: 'vast',       family: 4 },
-  { word: 'open',       family: 4 },
-  { word: 'infinite',   family: 4 },
+  {word:'still',      family:0}, {word:'suspended', family:0}, {word:'hollow',     family:0},
+  {word:'tender',     family:1}, {word:'longing',   family:1}, {word:'ache',       family:1},
+  {word:'floating',   family:2}, {word:'untethered',family:2}, {word:'adrift',     family:2},
+  {word:'warm',       family:3}, {word:'safe',      family:3}, {word:'close',      family:3},
+  {word:'vast',       family:4}, {word:'open',      family:4}, {word:'infinite',   family:4},
 ];
 
-// ═══════════════════════════════════════════════════════════
-//  AUDIO STATE
-// ═══════════════════════════════════════════════════════════
+// Palettes: array of [hue, sat, bri] triples per family
+const PALETTES = [
+  [[200,7,86],[212,5,76],[194,9,92]],    // 0: still     - silver / ash / cool white
+  [[286,33,71],[308,26,78],[268,37,67]], // 1: tender    - mauve / violet / dusty rose
+  [[183,46,78],[194,40,84],[174,50,72]], // 2: floating  - aqua / teal / cyan
+  [[27,55,91], [16,49,87],[344,43,83]], // 3: warm      - amber / peach / coral
+  [[244,49,60],[254,43,66],[234,45,72]], // 4: vast      - indigo / midnight / soft purple
+];
+
+// ════════════════════════════════════════════════════
+//  AUDIO
+// ════════════════════════════════════════════════════
 let synth, padSynth, bellSynth, reverb, delayFx;
 let audioReady  = false;
 let recording   = false;
@@ -338,52 +187,34 @@ let playedNotes = new Set();
 async function initAudio() {
   if (audioReady) return;
   await Tone.start();
-
-  reverb = new Tone.Reverb({ decay: 7, wet: 0.75 }).toDestination();
+  reverb  = new Tone.Reverb({ decay:7, wet:0.75 }).toDestination();
   await reverb.ready;
-
-  delayFx = new Tone.FeedbackDelay('8n', 0.35);
-  delayFx.connect(reverb);
-
-  // Main note synth (clean sine + release)
+  delayFx = new Tone.FeedbackDelay('8n', 0.35).connect(reverb);
   synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'sine' },
-    envelope:   { attack: 0.04, decay: 0.2, sustain: 0.5, release: 2 },
-  });
-  synth.connect(delayFx);
+    oscillator:{ type:'sine' },
+    envelope:{ attack:.04, decay:.2, sustain:.5, release:2 },
+  }).connect(delayFx);
   synth.volume.value = -5;
-
-  // Ambient pad (fat, slow attack)
   padSynth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fatsawtooth', count: 4, spread: 25 },
-    envelope:   { attack: 3, decay: 1, sustain: 0.9, release: 5 },
-  });
-  padSynth.connect(reverb);
+    oscillator:{ type:'fatsawtooth', count:4, spread:25 },
+    envelope:{ attack:3, decay:1, sustain:.9, release:5 },
+  }).connect(reverb);
   padSynth.volume.value = -22;
-
-  // Bell synth (metallic chime)
   bellSynth = new Tone.MetalSynth({
-    frequency:      500,
-    envelope:       { attack: 0.001, decay: 1.6, release: 0.3 },
-    harmonicity:    5.1,
-    modulationIndex: 28,
-    resonance:      3800,
-    octaves:        1.5,
-  });
-  bellSynth.connect(reverb);
+    frequency:500, envelope:{ attack:.001, decay:1.6, release:.3 },
+    harmonicity:5.1, modulationIndex:28, resonance:3800, octaves:1.5,
+  }).connect(reverb);
   bellSynth.volume.value = -26;
-
   audioReady = true;
 }
 
-function playNote(noteStr) {
+function playNote(noteStr, noteIdx) {
   if (!audioReady) return;
   synth.triggerAttackRelease(noteStr, '8n');
   playedNotes.add(noteStr);
-  if (recording && loopStart !== null) {
+  if (recording && loopStart !== null)
     loopEvents.push({ note: noteStr, t: Date.now() - loopStart });
-  }
-  window._p5Flash && window._p5Flash(NOTES.indexOf(noteStr) / NOTES.length);
+  window._p5Ripple && window._p5Ripple(NOTE_HUES[noteIdx]);
 }
 
 function startAmbient() {
@@ -394,271 +225,211 @@ function startAmbient() {
 
 function scheduleBell() {
   if (!loopPlaying) return;
-  const wait = 1600 + Math.random() * 3200;
   setTimeout(() => {
     if (!loopPlaying) return;
     const pool = [...playedNotes];
     if (pool.length) {
-      const n  = pool[Math.floor(Math.random() * pool.length)];
-      // Bump up one octave for bell shimmer
-      const nb = n.replace(/(\d)$/, m => String(+m + 1));
-      try { bellSynth.triggerAttackRelease(nb, '2n'); } catch (_) {}
+      const nb = pool[Math.floor(Math.random()*pool.length)].replace(/(\d)$/, m => String(+m+1));
+      try { bellSynth.triggerAttackRelease(nb, '2n'); } catch(_) {}
     }
     scheduleBell();
-  }, wait);
+  }, 1600 + Math.random()*3200);
 }
 
-function startLoop() {
+function _startPlayback(withEmotions) {
   if (!loopEvents.length) return;
   loopPlaying = true;
   startAmbient();
-
-  function playOnce() {
+  const playOnce = () =>
     loopEvents.forEach(ev =>
       setTimeout(() => { if (loopPlaying) synth.triggerAttackRelease(ev.note, '8n'); }, ev.t)
     );
-  }
-
   playOnce();
   loopTimer = setInterval(playOnce, LOOP_MS);
-
-  // Show emotions after 3 s
-  setTimeout(showEmotions, 3000);
+  if (withEmotions) setTimeout(showEmotions, 3000);
 }
 
 function stopLoop() {
   loopPlaying = false;
   clearInterval(loopTimer);
-  try { padSynth.releaseAll(); } catch (_) {}
+  try { padSynth.releaseAll(); } catch(_) {}
 }
 
-// ═══════════════════════════════════════════════════════════
-//  EMOTION PICKER
-// ═══════════════════════════════════════════════════════════
-function showEmotions() {
-  // Pick 3 words, one from each of 3 different families
-  const shuffled = [...EMOTION_POOL].sort(() => Math.random() - 0.5);
-  const chosen   = [];
-  const used     = new Set();
-  for (const e of shuffled) {
-    if (!used.has(e.family)) {
-      chosen.push(e);
-      used.add(e.family);
-      if (chosen.length === 3) break;
-    }
-  }
+// ════════════════════════════════════════════════════
+//  STOP · PLAY · RESTART ACTIONS (called from p5)
+// ════════════════════════════════════════════════════
+window._doStop = () => {
+  stopLoop();
+  [synth, padSynth, bellSynth].forEach(s => { if (s) s.volume.rampTo(-Infinity, 1.5); });
+};
+window._doPlay = () => {
+  [synth, padSynth, bellSynth].forEach((s, i) => {
+    if (s) s.volume.rampTo([-5,-22,-26][i], 1);
+  });
+  _startPlayback(false);
+};
+window._doRestart = () => { stopLoop(); location.reload(); };
 
+// ════════════════════════════════════════════════════
+//  EMOTION PICKER
+// ════════════════════════════════════════════════════
+function showEmotions() {
+  const shuffled = [...EMOTION_POOL].sort(() => Math.random()-.5);
+  const chosen = []; const used = new Set();
+  for (const e of shuffled) {
+    if (!used.has(e.family)) { chosen.push(e); used.add(e.family); if (chosen.length===3) break; }
+  }
   const container = document.getElementById('emotion-words');
   container.innerHTML = '';
   chosen.forEach(e => {
     const el = document.createElement('div');
-    el.className   = 'emotion-word';
+    el.className = 'emotion-word';
     el.textContent = e.word;
     el.onclick = () => selectEmotion(e.family);
     container.appendChild(el);
   });
-
   document.getElementById('emotions').classList.add('visible');
+  document.getElementById('pre-feel').classList.add('visible');
 }
 
 function selectEmotion(family) {
-  const el = document.getElementById('emotions');
-  el.style.opacity = '0';
-  setTimeout(() => { el.style.pointerEvents = 'none'; }, 1400);
-
-  document.getElementById('ui').style.opacity    = '0';
-  document.getElementById('status').style.opacity = '0';
-  setTimeout(() => {
-    document.getElementById('ui').style.display    = 'none';
-    document.getElementById('status').style.display = 'none';
-  }, 1200);
-
+  ['#emotions','#pre-feel','#ui','#status'].forEach(sel => {
+    const el = document.querySelector(sel);
+    el.style.opacity = '0';
+    setTimeout(() => { el.style.pointerEvents = 'none'; el.style.display = 'none'; }, 1200);
+  });
   window._p5SetFamily && window._p5SetFamily(family);
 }
 
-// ═══════════════════════════════════════════════════════════
-//  CONTROLS WIRING
-// ═══════════════════════════════════════════════════════════
-const recordBtn  = document.getElementById('recordBtn');
-const playBtn    = document.getElementById('playBtn');
-const timerBar   = document.getElementById('timer-bar');
-let   recTimeout = null;
-let   recStart   = null;
+// ════════════════════════════════════════════════════
+//  CONTROLS
+// ════════════════════════════════════════════════════
+const recordBtn = document.getElementById('recordBtn');
+const playBtn   = document.getElementById('playBtn');
+const timerBar  = document.getElementById('timer-bar');
+let recTimeout  = null, recStart = null;
+let loopPaused  = false;
 
 recordBtn.onclick = async () => {
   await initAudio();
-
   if (!recording) {
-    // START recording
-    recording  = true;
-    loopEvents = [];
-    playedNotes = new Set();
-    loopStart  = Date.now();
-    recStart   = Date.now();
-
-    recordBtn.textContent = '■ stop';
-    recordBtn.classList.add('recording');
-    setStatus('recording…  play your melody');
-
-    timerBar.classList.add('active');
-    timerBar.style.width = '0%';
-    animateTimer();
-
-    recTimeout = setTimeout(() => { if (recording) recordBtn.click(); }, LOOP_MS);
-
-  } else {
-    // STOP recording
-    recording = false;
-    loopStart = null;
-    clearTimeout(recTimeout);
-    recTimeout = null;
-
-    recordBtn.textContent = '● record';
-    recordBtn.classList.remove('recording');
-    timerBar.classList.remove('active');
-    timerBar.style.width = '0%';
-
-    if (loopEvents.length > 0) {
-      playBtn.disabled = false;
-      setStatus('ready · press play');
-    } else {
-      setStatus('nothing recorded · try again');
+    // Stop current loop if playing, reset emotion UI
+    if (loopPlaying) {
+      stopLoop();
+      document.getElementById('emotions').classList.remove('visible');
+      document.getElementById('pre-feel').classList.remove('visible');
+      loopPaused = false;
+      document.getElementById('pauseLoopBtn').textContent = '\u23F8 pause';
     }
+    recording = true; loopEvents = []; playedNotes = new Set();
+    loopStart = Date.now(); recStart = Date.now();
+    recordBtn.textContent = '\u25A0 stop'; recordBtn.classList.add('recording');
+    playBtn.disabled = true;
+    setStatus('recording\u2026 play your melody');
+    timerBar.classList.add('active'); timerBar.style.width = '0%';
+    animateTimer();
+    recTimeout = setTimeout(() => { if (recording) recordBtn.click(); }, LOOP_MS);
+  } else {
+    recording = false; loopStart = null;
+    clearTimeout(recTimeout); recTimeout = null;
+    recordBtn.textContent = '\u25CF record'; recordBtn.classList.remove('recording');
+    timerBar.classList.remove('active'); timerBar.style.width = '0%';
+    if (loopEvents.length > 0) { playBtn.disabled = false; setStatus('ready \u00B7 press play'); }
+    else setStatus('nothing recorded \u00B7 try again');
   }
 };
 
 playBtn.onclick = () => {
-  startLoop();
-  playBtn.disabled    = true;
-  recordBtn.disabled  = true;
-  setStatus('feel it…');
+  _startPlayback(true);
+  playBtn.disabled = true;
+  setStatus('feel it\u2026');
 };
+
+// Pre-feel pause/resume
+document.getElementById('pauseLoopBtn').onclick = () => {
+  const btn = document.getElementById('pauseLoopBtn');
+  if (!loopPaused) {
+    stopLoop(); loopPaused = true; btn.textContent = '\u25B6 resume';
+  } else {
+    [synth, padSynth, bellSynth].forEach((s, i) => { if (s) s.volume.rampTo([-5,-22,-26][i], 0.5); });
+    _startPlayback(false); loopPaused = false; btn.textContent = '\u23F8 pause';
+  }
+};
+
+document.getElementById('resetAllBtn').onclick = () => { stopLoop(); location.reload(); };
 
 function animateTimer() {
   if (!recording || !recStart) return;
-  const pct = Math.min(((Date.now() - recStart) / LOOP_MS) * 100, 100);
-  timerBar.style.width = pct + '%';
+  const pct = Math.min(((Date.now()-recStart)/LOOP_MS)*100, 100);
+  timerBar.style.width = pct+'%';
   if (pct < 100) requestAnimationFrame(animateTimer);
 }
+function setStatus(txt) { document.getElementById('status').textContent = txt; }
 
-function setStatus(txt) {
-  document.getElementById('status').textContent = txt;
-}
-
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
 //  NOTE PAD
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
 const pad = document.getElementById('note-pad');
 NOTES.forEach((note, i) => {
   const btn = document.createElement('button');
   btn.className = 'note-btn';
-  btn.innerHTML = `<span class="dot"></span><span>${NOTE_LABELS[i]}</span>`;
-
-  btn.onpointerdown = async (e) => {
-    e.preventDefault();
-    await initAudio();
-    btn.classList.add('active');
-    playNote(note);
-  };
-  btn.onpointerup   = () => btn.classList.remove('active');
-  btn.onpointerleave = () => btn.classList.remove('active');
+  btn.innerHTML = '<span class="dot"></span><span>'+NOTE_LABELS[i]+'</span>';
+  btn.onpointerdown = async e => { e.preventDefault(); await initAudio(); btn.classList.add('active'); playNote(note, i); };
+  btn.onpointerup = btn.onpointerleave = () => btn.classList.remove('active');
   pad.appendChild(btn);
 });
 
-// ═══════════════════════════════════════════════════════════
-//  STOP & RESTART ACTIONS
-// ═══════════════════════════════════════════════════════════
-window._doStop = () => {
-  stopLoop();
-  if (synth)     synth.volume.rampTo(-Infinity, 1.5);
-  if (padSynth)  padSynth.volume.rampTo(-Infinity, 1.5);
-  if (bellSynth) bellSynth.volume.rampTo(-Infinity, 1.5);
-};
-
-window._doPlay = () => {
-  // Restore volumes then restart
-  if (synth)     synth.volume.rampTo(-5,  1);
-  if (padSynth)  padSynth.volume.rampTo(-22, 1);
-  if (bellSynth) bellSynth.volume.rampTo(-26, 1);
-  // Restart loop playback (no emotion prompt this time)
-  if (!loopEvents.length) return;
-  loopPlaying = true;
-  startAmbient();
-  function playOnce() {
-    loopEvents.forEach(ev =>
-      setTimeout(() => { if (loopPlaying) synth.triggerAttackRelease(ev.note, '8n'); }, ev.t)
-    );
-  }
-  playOnce();
-  loopTimer = setInterval(playOnce, LOOP_MS);
-};
-
-window._doRestart = () => {
-  stopLoop();
-  location.reload();
-};
-
-// ═══════════════════════════════════════════════════════════
-//  INTRO
-// ═══════════════════════════════════════════════════════════
 document.getElementById('begin-btn').onclick = () => {
-  const intro = document.getElementById('intro');
-  intro.style.opacity = '0';
-  setTimeout(() => intro.style.display = 'none', 1000);
+  const el = document.getElementById('intro');
+  el.style.opacity = '0';
+  setTimeout(() => el.style.display = 'none', 1000);
 };
 
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
 //  P5 SKETCH
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
 new p5(function(p) {
-  let family = -1;
-  let trans  = 0;      // 0→1 transition progress after word selected
-  let flashVal = -1;   // hue 0-1 for note flash ripples
-  let ripples  = [];
 
-  /* ── per-family state ── */
-  // F0: Mandala
-  let mAngle = 0;
+  // ── state ────────────────────────────────────────
+  let vizActive = false;
+  let paused    = false;
 
-  // F1: Converging particles
-  let particles = [];
+  // ── ripples ──────────────────────────────────────
+  let ripples = [];  // { r, hue, alpha }
 
-  // F2: Rising blobs
-  let blobs = [];
+  // ── blobs ────────────────────────────────────────
+  let blobs  = [];
+  let entryT = 0;
 
-  // F3: Radial pulse (warm)
-  let rings = [];
+  // blob interaction
+  let forceX = 0, forceY = 0, forceLife = 0;
+  let forceType = 'attract';
 
-  // F4: Starfield
-  let stars = [];
-
-  // Blob hover zones
+  // ── control zones ────────────────────────────────
   let blobZones   = [];
   let blobsActive = false;
-  let paused      = false;   // true while experience is paused
 
-  // ── bridge hooks ──────────────────────────────────────────
-  window._p5Flash = (hue01) => {
-    ripples.push({ x: p.random(p.width), y: p.random(p.height),
-                   r: 0, maxR: p.random(60,140),
-                   hue: hue01 * 260 + 160, alpha: 60 });
+  // ── volume drag ──────────────────────────────────
+  const VOL_W = 72;
+  let volDragging  = false;
+  let volZoneAlpha = 0;
+
+  // ── hooks ────────────────────────────────────────
+  window._p5Ripple = hue => {
+    ripples.push({ r:0, hue, alpha:62 });
   };
 
-  window._p5SetFamily = (f) => {
-    family = f;
-    trans  = 0;
+  window._p5SetFamily = f => {
+    vizActive   = true;
+    paused      = false;
     blobsActive = false;
-    setTimeout(() => { blobsActive = true; buildBlobZones(); }, 2200);
-    if (f === 1) initParticles();
-    if (f === 2) initBlobs();
-    if (f === 3) rings = [];
-    if (f === 4) initStars();
+    initBlobs(f);
+    setTimeout(() => { blobsActive = true; buildBlobZones(); }, 2600);
   };
 
-  // ── setup ─────────────────────────────────────────────────
+  // ── setup ────────────────────────────────────────
   p.setup = () => {
-    const cnv = p.createCanvas(p.windowWidth, p.windowHeight);
-    cnv.parent('canvas-container');
+    p.createCanvas(p.windowWidth, p.windowHeight).parent('canvas-container');
     p.colorMode(p.HSB, 360, 100, 100, 100);
   };
 
@@ -667,67 +438,253 @@ new p5(function(p) {
     if (blobsActive) buildBlobZones();
   };
 
-  // ── draw ──────────────────────────────────────────────────
+  // ── main draw ────────────────────────────────────
   p.draw = () => {
-    trans = p.min(trans + 0.004, 1);
-
-    if (family === -1) drawIdle();
-    else {
-      p.background(240, 20, 5, 14);
-      if (!paused) {
-        drawRipples();
-        if      (family === 0) drawMandala();
-        else if (family === 1) drawParticles();
-        else if (family === 2) drawBlobs();
-        else if (family === 3) drawPulse();
-        else if (family === 4) drawStarfield();
-      }
+    if (!vizActive) {
+      drawIdle();
+    } else {
+      p.background(240, 20, 4, 12);
+      if (!paused) updateBlobs();
+      drawBlobs();
+      drawVolZone();
       if (blobsActive) drawBlobZones();
     }
   };
 
-  // ── ripples (note feedback) ────────────────────────────────
-  function drawRipples() {
-    ripples.forEach((r, i) => {
-      r.r     += 2.5;
-      r.alpha -= 1.2;
-      if (r.alpha <= 0) { ripples.splice(i, 1); return; }
+  // ════════════════════════════════════════════════
+  //  IDLE  –  breathing rings + note ripples
+  // ════════════════════════════════════════════════
+  function drawIdle() {
+    p.background(240, 18, 4, 16);
+    const cx = p.width/2, cy = p.height/2;
+    const t  = p.frameCount * .006;
+
+    // Ripples expand from center, hue = note pitch
+    for (let i = ripples.length-1; i >= 0; i--) {
+      const r = ripples[i];
+      r.r    += 3.2;
+      r.alpha -= .65;
+      if (r.alpha <= 0) { ripples.splice(i,1); continue; }
       p.noFill();
-      p.stroke(r.hue, 30, 90, r.alpha);
-      p.strokeWeight(1);
-      p.ellipse(r.x, r.y, r.r * 2, r.r * 2);
+      p.stroke(r.hue, 40, 92, r.alpha);
+      p.strokeWeight(1.4);
+      p.ellipse(cx, cy, r.r*2, r.r*2);
+    }
+
+    // Organic noise rings
+    p.noFill(); p.strokeWeight(.7);
+    for (let ring = 1; ring <= 7; ring++) {
+      const baseR = ring * 44;
+      p.beginShape();
+      for (let a = 0; a <= p.TWO_PI+.1; a += .08) {
+        const n = p.noise(Math.cos(a)*.6+ring*.15, Math.sin(a)*.6+ring*.15, t);
+        const r = baseR + (n-.5)*34;
+        p.curveVertex(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+      }
+      p.endShape(p.CLOSE);
+      p.stroke(200+ring*5, 22, 62, 10+(7-ring)*2);
+    }
+  }
+
+  // ════════════════════════════════════════════════
+  //  BLOB SYSTEM
+  // ════════════════════════════════════════════════
+  function initBlobs(fam) {
+    const pal = PALETTES[fam];
+    blobs = [];
+    for (let i = 0; i < 9; i++) {
+      blobs.push({
+        x:  p.width/2,  y:  p.height/2,
+        rx: p.random(p.width*.1,  p.width*.9),
+        ry: p.random(p.height*.1, p.height*.9),
+        vx: 0, vy: 0,
+        baseR:     p.random(80, 168),
+        r:         0,
+        phase:     p.random(p.TWO_PI),
+        breathSpd: p.random(.012, .022),
+        breathAmp: p.random(.18,  .34),
+        col:       pal[i % pal.length],
+        delay:     i * 14,
+        // shape morphing
+        noiseSeed: p.random(200),
+        morphSpd:  p.random(.005, .013),
+        // independent glow pulse
+        glowSpd:   p.random(.007, .017),
+        glowPhase: p.random(p.TWO_PI),
+        // autonomous drift
+        driftSeed: p.random(200),
+      });
+    }
+    entryT = 0;
+  }
+
+  function updateBlobs() {
+    entryT++;
+    blobs.forEach(b => {
+      const bT   = Math.max(0, entryT - b.delay);
+      const ep   = Math.min(bT / 95, 1);
+      const ease = ep * ep * (3 - 2*ep);
+
+      // Breathing radius
+      b.r = b.baseR * (1 + Math.sin(p.frameCount * b.breathSpd + b.phase) * b.breathAmp) * ease;
+
+      if (ease > 0.25) {
+        // Spring toward rest position
+        b.vx += (b.rx - b.x) * .0038;
+        b.vy += (b.ry - b.y) * .0038;
+
+        // Autonomous jellyfish drift — Perlin noise direction
+        const driftAngle = p.noise(b.driftSeed + p.frameCount * .0035) * p.TWO_PI * 2;
+        b.vx += Math.cos(driftAngle) * .10 * ease;
+        b.vy += Math.sin(driftAngle) * .10 * ease;
+
+        // Click interaction force
+        if (forceLife > 0) {
+          const fdx = forceX-b.x, fdy = forceY-b.y;
+          const fd  = Math.sqrt(fdx*fdx+fdy*fdy) || 1;
+          const str = 2.8 * (forceLife/80);
+          const dir = forceType === 'attract' ? 1 : -1;
+          b.vx += (fdx/fd)*str*dir;
+          b.vy += (fdy/fd)*str*dir;
+        }
+
+        b.vx *= .908; b.vy *= .908;
+        b.x  += b.vx;  b.y  += b.vy;
+      } else {
+        b.x = p.lerp(p.width/2,  b.rx, ease);
+        b.y = p.lerp(p.height/2, b.ry, ease);
+      }
+    });
+    if (forceLife > 0) forceLife--;
+  }
+
+  function drawBlobs() {
+    const NUM_LAYERS = 6;
+    const NUM_PTS    = 22;
+
+    blobs.forEach(b => {
+      if (b.r < 2) return;
+      const [h, s, br] = b.col;
+
+      // Independent glow intensity — 0.25 to 1.0
+      const glowI = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(p.frameCount * b.glowSpd + b.glowPhase));
+
+      // Velocity-based elongation (squash & stretch for jellyfish feel)
+      const speed       = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+      const stretchAngle = Math.atan2(b.vy, b.vx);
+      const stretch     = Math.min(speed * .18, .28);
+
+      // Morphing noise time offset
+      const mt = p.frameCount * b.morphSpd;
+
+      p.noStroke();
+
+      // Draw layers outer → inner: large/faint → small/bright
+      for (let layer = NUM_LAYERS; layer >= 1; layer--) {
+        const scale     = (layer / NUM_LAYERS) * 1.15;
+        const layerAlpha = ((NUM_LAYERS - layer + 1) / NUM_LAYERS) * 21 * glowI;
+        // Subtle hue drift across layers for depth
+        const hDrift = (NUM_LAYERS - layer) * 5;
+
+        p.fill((h + hDrift) % 360, s, br, layerAlpha);
+        p.beginShape();
+
+        // Repeat first 3 points to close curveVertex smoothly
+        for (let i = 0; i <= NUM_PTS + 3; i++) {
+          const angle = ((i % NUM_PTS) / NUM_PTS) * p.TWO_PI;
+
+          // Two noise octaves: slow large form + fast detail
+          const n1 = p.noise(
+            Math.cos(angle) * .85 + mt * .6 + b.noiseSeed,
+            Math.sin(angle) * .85 + mt * .4 + b.noiseSeed * .7
+          );
+          const n2 = p.noise(
+            Math.cos(angle) * 2.1 + mt * 1.2 + b.noiseSeed * 1.4,
+            Math.sin(angle) * 2.1 + mt * .9  + b.noiseSeed * 1.1
+          );
+          // Combine: large form dominant, fine detail subtle
+          const n = n1 * .75 + n2 * .25;
+          let rad = b.r * scale * (.68 + n * .64);
+
+          // Squash & stretch: elongate in direction of movement
+          rad += rad * stretch * Math.cos(angle - stretchAngle);
+
+          p.curveVertex(b.x + Math.cos(angle) * rad, b.y + Math.sin(angle) * rad);
+        }
+        p.endShape(p.CLOSE);
+      }
+
+      // Bright bioluminescent core — pulses with glow
+      const coreR = b.r * .18 * glowI;
+      if (coreR > 1) {
+        p.fill(h, s * .4, Math.min(br + 18, 100), 28 * glowI);
+        p.ellipse(b.x, b.y, coreR * 2, coreR * 2);
+        p.fill(h, s * .2, 100, 14 * glowI);
+        p.ellipse(b.x, b.y, coreR * .8, coreR * .8);
+      }
     });
   }
 
-  // ── BLOB HOVER ZONES ──────────────────────────────────────
-  function buildBlobZones() {
-    const R = Math.min(p.width, p.height) * 0.18;
-    blobZones = [
-      { label: 'stop',    cx: p.width * 0.13, cy: p.height * 0.82, seed: 42,  hoverAlpha: 0 },
-      { label: 'restart', cx: p.width * 0.87, cy: p.height * 0.17, seed: 137, hoverAlpha: 0 },
-    ];
-    blobZones.forEach(z => { z.pts = buildBlobPts(z.cx, z.cy, R, z.seed); });
+  // ════════════════════════════════════════════════
+  //  VOLUME DRAG ZONE  –  right edge
+  // ════════════════════════════════════════════════
+  function drawVolZone() {
+    const inZone = p.mouseX > p.width - VOL_W || volDragging;
+    volZoneAlpha = p.lerp(volZoneAlpha, inZone ? 1 : 0, .055);
+    if (volZoneAlpha < .01) return;
+
+    const lx  = p.width - VOL_W/2;
+    const top = p.height * .14;
+    const bot = p.height * .86;
+
+    p.stroke(0, 0, 100, volZoneAlpha * 16);
+    p.strokeWeight(1);
+    p.line(lx, top, lx, bot);
+
+    let db = 0;
+    try { db = Math.max(-35, Math.min(0, Tone.getDestination().volume.value)); } catch(_) {}
+    const dotY = p.map(db, -35, 0, bot, top);
+    p.fill(0, 0, 100, volZoneAlpha * 65);
+    p.noStroke();
+    p.ellipse(lx, dotY, 7, 7);
+
+    p.push();
+    p.fill(0, 0, 100, volZoneAlpha * 22);
+    p.noStroke();
+    p.textAlign(p.CENTER, p.CENTER);
+    p.textSize(9); p.textStyle(p.NORMAL);
+    p.translate(lx, p.height/2);
+    p.rotate(-p.HALF_PI);
+    p.text('volume', 0, 14);
+    p.pop();
   }
 
-  function buildBlobPts(cx, cy, baseR, seed) {
-    const count = 34;
-    const pts   = [];
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const n = p.noise(Math.cos(a) * 0.75 + seed * 0.012, Math.sin(a) * 0.75 + seed * 0.012);
-      const r = baseR * (0.68 + n * 0.60);
-      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
-    }
-    return pts;
+  // ════════════════════════════════════════════════
+  //  BLOB CONTROL ZONES  –  stop/play · restart
+  // ════════════════════════════════════════════════
+  function buildBlobZones() {
+    const R = Math.min(p.width, p.height) * .17;
+    blobZones = [
+      { label:'stop',    cx:p.width*.13, cy:p.height*.82, seed:42,  hoverAlpha:0 },
+      { label:'restart', cx:p.width*.87, cy:p.height*.17, seed:137, hoverAlpha:0 },
+    ];
+    blobZones.forEach(z => { z.pts = makeBlobPts(z.cx, z.cy, R, z.seed); });
+  }
+
+  function makeBlobPts(cx, cy, baseR, seed) {
+    return Array.from({length:34}, (_, i) => {
+      const a = (i/34) * p.TWO_PI;
+      const n = p.noise(Math.cos(a)*.75+seed*.012, Math.sin(a)*.75+seed*.012);
+      const r = baseR * (.66 + n*.62);
+      return { x: cx+Math.cos(a)*r, y: cy+Math.sin(a)*r };
+    });
   }
 
   function pointInPoly(px, py, pts) {
     let inside = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const xi = pts[i].x, yi = pts[i].y;
-      const xj = pts[j].x, yj = pts[j].y;
-      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi))
-        inside = !inside;
+    for (let i=0, j=pts.length-1; i<pts.length; j=i++) {
+      const xi=pts[i].x, yi=pts[i].y, xj=pts[j].x, yj=pts[j].y;
+      if (((yi>py)!==(yj>py)) && (px<(xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
     }
     return inside;
   }
@@ -736,262 +693,67 @@ new p5(function(p) {
     const mx = p.mouseX, my = p.mouseY;
     blobZones.forEach(zone => {
       const inside = pointInPoly(mx, my, zone.pts);
-      // "play" label stays visible at rest when paused; "stop"/"restart" only on hover
-      const isPlayZone = zone.label === 'play';
-      const restAlpha  = isPlayZone ? 0.55 : 0;
-      zone.hoverAlpha  = p.lerp(zone.hoverAlpha, inside ? 1 : restAlpha, 0.07);
-      if (zone.hoverAlpha < 0.01) return;
+      const minA   = zone.label === 'play' ? .52 : 0;
+      zone.hoverAlpha = p.lerp(zone.hoverAlpha, inside ? 1 : minA, .07);
+      if (zone.hoverAlpha < .01) return;
 
-      // Soft blob silhouette
       p.noFill();
-      p.stroke(0, 0, 100, zone.hoverAlpha * 16);
+      p.stroke(0, 0, 100, zone.hoverAlpha*14);
       p.strokeWeight(1.2);
       p.beginShape();
       zone.pts.forEach(pt => p.curveVertex(pt.x, pt.y));
-      zone.pts.slice(0, 3).forEach(pt => p.curveVertex(pt.x, pt.y));
+      zone.pts.slice(0,3).forEach(pt => p.curveVertex(pt.x, pt.y));
       p.endShape(p.CLOSE);
 
-      // Label text
       p.noStroke();
-      p.fill(0, 0, 100, zone.hoverAlpha * 75);
+      p.fill(0, 0, 100, zone.hoverAlpha*72);
       p.textAlign(p.CENTER, p.CENTER);
-      p.textSize(12);
-      p.textStyle(p.ITALIC);
+      p.textSize(12); p.textStyle(p.ITALIC);
       p.text(zone.label, zone.cx, zone.cy);
     });
   }
 
+  // ════════════════════════════════════════════════
+  //  INPUT
+  // ════════════════════════════════════════════════
   p.mousePressed = () => {
-    if (!blobsActive) return;
-    blobZones.forEach(zone => {
-      if (!pointInPoly(p.mouseX, p.mouseY, zone.pts)) return;
+    // Blob control zones
+    if (blobsActive) {
+      let hit = false;
+      blobZones.forEach(zone => {
+        if (!pointInPoly(p.mouseX, p.mouseY, zone.pts)) return;
+        hit = true;
+        if (zone.label === 'stop') {
+          paused = true; zone.label = 'play'; zone.hoverAlpha = .52;
+          window._doStop && window._doStop();
+        } else if (zone.label === 'play') {
+          paused = false; zone.label = 'stop'; zone.hoverAlpha = 0;
+          window._doPlay && window._doPlay();
+        } else if (zone.label === 'restart') {
+          window._doRestart && window._doRestart();
+        }
+      });
+      if (hit) return;
+    }
+    if (p.mouseX > p.width - VOL_W) return;
 
-      if (zone.label === 'stop') {
-        // Pause: stop audio + freeze visuals
-        paused = true;
-        zone.label      = 'play';
-        zone.hoverAlpha = 0.55;
-        window._doStop && window._doStop();
-
-      } else if (zone.label === 'play') {
-        // Resume: restart audio + visuals
-        paused = false;
-        zone.label      = 'stop';
-        zone.hoverAlpha = 0;
-        window._doPlay && window._doPlay();
-
-      } else if (zone.label === 'restart') {
-        window._doRestart && window._doRestart();
-      }
-    });
+    // Blob attract / repel toggle
+    if (vizActive && !paused) {
+      forceX = p.mouseX; forceY = p.mouseY; forceLife = 80;
+      forceType = forceType === 'attract' ? 'repel' : 'attract';
+    }
   };
 
-  // ── IDLE: breathing noise rings ───────────────────────────
-  function drawIdle() {
-    p.background(240, 18, 4, 18);
-    drawRipples();
-
-    const cx = p.width / 2, cy = p.height / 2;
-    const t  = p.frameCount * 0.006;
-
-    p.noFill();
-    p.strokeWeight(0.7);
-    for (let ring = 1; ring <= 7; ring++) {
-      const baseR = ring * 44;
-      p.beginShape();
-      for (let a = 0; a <= p.TWO_PI + 0.1; a += 0.08) {
-        const n = p.noise(
-          Math.cos(a) * 0.6 + ring * 0.15,
-          Math.sin(a) * 0.6 + ring * 0.15,
-          t
-        );
-        const r = baseR + (n - 0.5) * 34;
-        p.curveVertex(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      }
-      p.endShape(p.CLOSE);
-      p.stroke(200 + ring * 5, 25, 65, 12 + (7 - ring) * 2);
+  p.mouseDragged = () => {
+    if (!vizActive) return;
+    if (p.mouseX > p.width - VOL_W || volDragging) {
+      volDragging = true;
+      const db = p.map(p.mouseY, p.height*.86, p.height*.14, -35, 0);
+      try { Tone.getDestination().volume.rampTo(p.constrain(db,-35,0), .06); } catch(_) {}
     }
-  }
+  };
 
-  // ── F0: Mandala – still / suspended / hollow ─────────────
-  function drawMandala() {
-    const cx = p.width / 2, cy = p.height / 2;
-    mAngle += 0.0025;
-    const breathe = 1 + Math.sin(p.frameCount * 0.018) * 0.12;
-
-    p.push();
-    p.translate(cx, cy);
-    p.rotate(mAngle);
-
-    const arms = 8;
-    for (let s = 0; s < arms; s++) {
-      p.push();
-      p.rotate((p.TWO_PI / arms) * s);
-      for (let r = 1; r <= 6; r++) {
-        const radius = r * 48 * breathe;
-        const a      = (1 - r / 7) * 55 * trans;
-        p.noFill();
-        p.stroke(210, 12, 88, a);
-        p.strokeWeight(0.7);
-        p.ellipse(0, radius, 18 * breathe, 7 * breathe);
-        // radial tick
-        p.stroke(210, 8, 80, a * 0.7);
-        p.line(0, radius - 6, 0, radius + 6);
-      }
-      p.pop();
-    }
-
-    // Center glow
-    for (let r = 80; r > 0; r -= 3) {
-      p.fill(210, 6, 92, (80 - r) * 0.18 * trans);
-      p.noStroke();
-      p.ellipse(0, 0, r * breathe, r * breathe);
-    }
-    p.pop();
-  }
-
-  // ── F1: Converging particles – tender / longing / ache ────
-  function initParticles() {
-    particles = [];
-    for (let i = 0; i < 220; i++) {
-      particles.push({
-        x:    p.random(p.width),
-        y:    p.random(p.height),
-        vx:   0, vy: 0,
-        size: p.random(1.5, 5),
-        hue:  p.random(190, 300),
-      });
-    }
-  }
-
-  function drawParticles() {
-    const cx = p.width / 2, cy = p.height / 2;
-    particles.forEach(pt => {
-      const dx   = cx - pt.x, dy = cy - pt.y;
-      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const f    = 0.012 * trans;
-      pt.vx += (dx / dist) * f;
-      pt.vy += (dy / dist) * f;
-      pt.vx *= 0.982; pt.vy *= 0.982;
-      pt.x  += pt.vx;  pt.y  += pt.vy;
-
-      const alpha = p.map(dist, 0, 500, 8, 55) * trans;
-      p.noStroke();
-      p.fill(pt.hue, 38, 90, alpha);
-      p.ellipse(pt.x, pt.y, pt.size);
-    });
-
-    // Central glow
-    for (let r = 90; r > 0; r -= 5) {
-      p.fill(270, 28, 92, r * 0.15 * trans);
-      p.noStroke();
-      p.ellipse(cx, cy, r, r);
-    }
-  }
-
-  // ── F2: Rising blobs – floating / untethered / adrift ─────
-  function initBlobs() {
-    blobs = [];
-    for (let i = 0; i < 10; i++) spawnBlob(true);
-  }
-
-  function spawnBlob(initial = false) {
-    blobs.push({
-      x:      p.random(p.width * 0.15, p.width * 0.85),
-      y:      initial ? p.random(p.height) : p.height + p.random(40, 100),
-      vy:     -p.random(0.28, 0.72),
-      r:      p.random(28, 75),
-      wobble: p.random(1000),
-      hue:    p.random(170, 280),
-      alpha:  0,
-    });
-  }
-
-  function drawBlobs() {
-    if (p.frameCount % 80 === 0) spawnBlob();
-    blobs = blobs.filter(b => b.y > -b.r * 3);
-
-    blobs.forEach(b => {
-      b.y      -= b.vy;
-      b.wobble += 0.018;
-      b.alpha   = p.min(b.alpha + 0.4, 28 * trans);
-
-      p.noStroke();
-      p.fill(b.hue, 38, 82, b.alpha);
-      p.beginShape();
-      const pts = 14;
-      for (let i = 0; i <= pts; i++) {
-        const a = (i / pts) * p.TWO_PI;
-        const n = p.noise(Math.cos(a) + b.wobble * 0.8, Math.sin(a) + b.wobble * 0.5);
-        const r = b.r + (n - 0.5) * 28;
-        p.curveVertex(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
-      }
-      p.endShape(p.CLOSE);
-    });
-  }
-
-  // ── F3: Radial pulse – warm / safe / close ────────────────
-  function drawPulse() {
-    const cx = p.width / 2, cy = p.height / 2;
-
-    if (p.frameCount % 38 === 0) {
-      rings.push({ r: 0, alpha: 48 * trans });
-    }
-
-    rings = rings.filter(r => r.alpha > 0.4);
-    rings.forEach(r => {
-      r.r     += 1.3;
-      r.alpha *= 0.986;
-      p.noFill();
-      p.stroke(26, 55, 96, r.alpha);
-      p.strokeWeight(1.2);
-      p.ellipse(cx, cy, r.r * 2, r.r * 2);
-    });
-
-    // Warm center
-    for (let r = 130; r > 0; r -= 6) {
-      p.fill(30, 45, 96, r * 0.09 * trans);
-      p.noStroke();
-      p.ellipse(cx, cy, r, r);
-    }
-  }
-
-  // ── F4: Starfield – vast / open / infinite ─────────────────
-  function initStars() {
-    stars = [];
-    for (let i = 0; i < 320; i++) {
-      const angle = p.random(p.TWO_PI);
-      const dist  = p.random(4, 40);
-      stars.push({
-        angle,
-        dist,
-        speed: p.random(0.25, 1.4),
-        size:  p.random(0.8, 2.8),
-        hue:   p.random(200, 260),
-      });
-    }
-  }
-
-  function drawStarfield() {
-    const cx = p.width / 2, cy = p.height / 2;
-    stars.forEach(s => {
-      s.dist += s.speed * (0.4 + trans * 0.6);
-      const x = cx + Math.cos(s.angle) * s.dist;
-      const y = cy + Math.sin(s.angle) * s.dist;
-
-      if (x < -10 || x > p.width + 10 || y < -10 || y > p.height + 10) {
-        s.dist  = p.random(4, 25);
-        s.angle = p.random(p.TWO_PI);
-        return;
-      }
-
-      const alpha = p.map(s.dist, 0, 600, 0, 68) * trans;
-      const sz    = s.size * (0.3 + s.dist / 350);
-      p.noStroke();
-      p.fill(s.hue, 22, 98, alpha);
-      p.ellipse(x, y, sz, sz);
-    });
-  }
+  p.mouseReleased = () => { volDragging = false; };
 });
 </script>
 </body>
